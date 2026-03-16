@@ -1,0 +1,1284 @@
+/*
+  =========================
+  FILE: style.css
+  =========================
+
+  Giao diện mong muốn:
+  - CV dạng cuộn dọc (scroll từ trên xuống)
+  - Mỗi phần (section) là 1 “khối” rõ ràng, giống CV online
+  - Định hướng DE (Data Engineer) nên tone sạch, chuyên nghiệp
+
+  CSS dùng để làm gì?
+  - CSS định nghĩa bố cục (layout), màu sắc, font chữ, khoảng cách, responsive, print...
+  - HTML chỉ là cấu trúc; CSS làm trang “đẹp và dễ đọc”.
+*/
+
+/* ========== 1) Biến màu/kiểu dùng chung ========== */
+:root {
+  /*
+    :root là “gốc” của toàn bộ trang (tương đương html).
+    Các biến bắt đầu bằng --... được gọi là CSS Variables.
+
+    Vì sao dùng CSS Variables?
+    - Dễ đổi theme/màu: chỉ sửa 1 chỗ.
+    - Tránh lặp lại màu sắc nhiều lần (giảm sai sót).
+
+    Cách dùng biến:
+    - var(--ten_bien)
+    Ví dụ: color: var(--text);
+  */
+  /* 2 màu nền gradient của trang (chỉ để đẹp, không ảnh hưởng nội dung CV) */
+  --bg1: #0ea5e9;
+  --bg2: #a78bfa;
+  --bg-spot: rgba(255, 255, 255, 0.35);
+
+  /* “paper” là nền của tờ CV (hơi trong suốt để thấy nền nhẹ phía sau) */
+  --paper: rgba(255, 255, 255, 0.92);
+  --paper-strong: rgba(255, 255, 255, 0.98);
+
+  /* Màu chữ chính và chữ phụ (muted = xám, để đoạn văn dễ đọc) */
+  --text: #0f172a;
+  --muted: #475569;
+  --line: rgba(15, 23, 42, 0.12);
+
+  /* Shadow và radius giúp “tờ CV” nổi lên khỏi nền */
+  --shadow: 0 18px 50px rgba(2, 6, 23, 0.22);
+  --radius: 18px;
+
+  /* Focus ring (vòng highlight) khi bấm Tab/keyboard để truy cập tốt hơn */
+  --focus: 0 0 0 4px rgba(14, 165, 233, 0.25);
+
+  /* nav sticky cao ~56px => section sẽ dùng scroll-margin-top để không bị nav che */
+  --nav-h: 56px; /* chiều cao nav sticky (để scroll-margin-top) */
+
+  /* Surfaces (dùng để hỗ trợ dark/light mode) */
+  --surface-1: rgba(255, 255, 255, 0.55);
+  --surface-2: rgba(255, 255, 255, 0.72);
+  --surface-3: rgba(255, 255, 255, 0.84);
+  --surface-4: rgba(255, 255, 255, 0.92);
+  --chip-bg: rgba(255, 255, 255, 0.75);
+  --chip-bg-hover: rgba(255, 255, 255, 0.98);
+  --topbar-bg: rgba(241, 245, 249, 0.8);
+  --shadow-soft: 0 18px 42px rgba(2, 6, 23, 0.12);
+
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg1: #0b1220;
+  --bg2: #1e1b4b;
+  --bg-spot: rgba(255, 255, 255, 0.08);
+
+  --paper: rgba(2, 6, 23, 0.72);
+  --paper-strong: rgba(2, 6, 23, 0.88);
+
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --line: rgba(226, 232, 240, 0.14);
+
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  --focus: 0 0 0 4px rgba(56, 189, 248, 0.18);
+
+  --surface-1: rgba(2, 6, 23, 0.56);
+  --surface-2: rgba(15, 23, 42, 0.62);
+  --surface-3: rgba(15, 23, 42, 0.78);
+  --surface-4: rgba(15, 23, 42, 0.9);
+  --chip-bg: rgba(15, 23, 42, 0.7);
+  --chip-bg-hover: rgba(30, 41, 59, 0.85);
+  --topbar-bg: rgba(2, 6, 23, 0.6);
+  --shadow-soft: 0 18px 42px rgba(0, 0, 0, 0.35);
+
+  color-scheme: dark;
+}
+
+/* ========== 2) Reset nhỏ ========== */
+* {
+  /*
+    box-sizing: border-box
+    - Mặc định, width/height chỉ tính content, còn padding/border cộng thêm => dễ “vỡ layout”.
+    - border-box giúp width/height “bao gồm cả” padding + border => layout dễ kiểm soát.
+  */
+  box-sizing: border-box;
+}
+
+html,
+body {
+  /*
+    height: 100% giúp các layout dùng chiều cao toàn màn hình làm việc dễ hơn.
+    (Ví dụ: .page dùng min-height: 100% để căn giữa)
+  */
+  height: 100%;
+}
+
+html {
+  /* Khi click menu (#id), cuộn mượt hơn */
+  /*
+    scroll-behavior: smooth
+    - Khi click <a href="#section">, trang sẽ cuộn mượt thay vì nhảy “cục”.
+  */
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--cv-topbar-h, 0px) + 14px);
+  scroll-snap-type: y proximity;
+}
+
+body {
+  /*
+    margin: 0
+    - Trình duyệt thường có margin mặc định (khoảng trắng xung quanh).
+    - Đặt 0 để chủ động kiểm soát spacing bằng CSS của mình.
+  */
+  margin: 0;
+
+  /*
+    font-family:
+    - system-ui / Segoe UI / Roboto... là các font hệ thống, dễ đọc, tải nhanh.
+    - Các font sau là fallback nếu máy không có font trước.
+  */
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial,
+    "Apple Color Emoji", "Segoe UI Emoji";
+
+  /* Màu chữ chính của toàn trang */
+  color: var(--text);
+
+  /*
+    Nền của cả trang:
+    - radial-gradient: tạo “đốm sáng” nhẹ
+    - linear-gradient: tạo gradient màu chính
+    (Nền này chỉ là background, khung .resume vẫn là “tờ giấy” trắng)
+  */
+  background: radial-gradient(
+      1200px 600px at 20% 10%,
+      var(--bg-spot),
+      transparent 55%
+    ),
+    linear-gradient(135deg, var(--bg1), var(--bg2));
+}
+
+a {
+  /*
+    Link mặc định thường màu xanh và gạch chân.
+    - Ở CV, ta muốn đồng bộ màu sắc.
+    - Với link quan trọng (GitHub), ta sẽ style riêng bằng class .link / .pill.link.
+  */
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  /*
+    font: inherit
+    - Nút <button> thường có font mặc định khác text.
+    - inherit giúp nút dùng chung font với body => nhìn đồng bộ.
+  */
+  font: inherit;
+}
+
+/* ========== 3) Căn giữa khung CV ========== */
+.page {
+  /*
+    Trang cuộn theo từng “page section”
+    - padding-top chừa chỗ cho topbar fixed
+  */
+  min-height: 100%;
+  display: block;
+  padding: calc(28px + var(--cv-topbar-h, 0px)) 28px 28px;
+}
+
+/* ========== 3.1) “Trang” trong dạng cuộn ========== */
+.page-shell {
+  width: min(1140px, 100%);
+  margin: 0 auto;
+}
+
+.page-section {
+  min-height: 100vh;
+  scroll-snap-align: start;
+  scroll-snap-stop: normal;
+  display: flex;
+  align-items: stretch;
+  padding: 44px 0;
+}
+
+.page-section + .page-section {
+  margin-top: 18px;
+}
+
+.page-section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+.page-section {
+  position: relative;
+  border-radius: 24px;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 40px rgba(2, 6, 23, 0.1);
+  overflow: hidden;
+}
+
+.page-section .page-shell {
+  opacity: 1;
+  transform: none;
+}
+
+.js .page-section .page-shell {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 420ms ease, transform 420ms ease;
+}
+
+.js .page-section.is-visible .page-shell {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.page-grid--welcome {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+}
+
+.page-main {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.page-aside {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.content-flow {
+  display: grid;
+  gap: 12px;
+}
+
+.panel {
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-soft);
+  padding: 16px;
+}
+
+.panel-title {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.callout {
+  margin-top: 12px;
+  border-radius: 16px;
+  padding: 12px;
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  background: rgba(59, 130, 246, 0.1);
+}
+
+.callout-title {
+  margin: 0 0 6px;
+  font-weight: 900;
+}
+
+.callout-text {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  background: rgba(59, 130, 246, 0.16);
+  color: var(--text);
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stat {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface-3);
+  padding: 10px;
+  display: grid;
+  gap: 4px;
+}
+
+.stat-label {
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.stat-value {
+  font-weight: 900;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.steps li + li {
+  margin-top: 6px;
+}
+
+.meter-list {
+  display: grid;
+  gap: 10px;
+}
+
+.meter-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.meter-label {
+  font-weight: 900;
+}
+
+.meter {
+  height: 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-1);
+  overflow: hidden;
+}
+
+.meter-bar {
+  display: block;
+  height: 100%;
+  width: var(--level, 0%);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.85), rgba(34, 197, 94, 0.78));
+}
+
+.list-compact {
+  margin-top: 10px;
+}
+
+.list-compact li + li {
+  margin-top: 4px;
+}
+
+.project-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.project--featured {
+  border: 1px solid rgba(59, 130, 246, 0.18);
+  background: var(--surface-3);
+}
+
+.welcome-card {
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-soft);
+  padding: 22px;
+}
+
+.welcome-kicker {
+  margin: 0 0 10px;
+  font-weight: 900;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 0.9rem;
+}
+
+.welcome-title {
+  margin: 0 0 10px;
+  font-size: clamp(1.6rem, 3.6vw, 2.2rem);
+  line-height: 1.15;
+}
+
+.welcome-cta {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.page-welcome {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.16), rgba(236, 72, 153, 0.12));
+}
+
+.page-about {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.12), rgba(59, 130, 246, 0.1));
+}
+
+.page-summary {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(99, 102, 241, 0.12));
+}
+
+.page-skills {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.12), rgba(245, 158, 11, 0.12));
+}
+
+.page-experience {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.12), rgba(59, 130, 246, 0.1));
+}
+
+.page-projects {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.1), rgba(245, 158, 11, 0.12));
+}
+
+.page-education {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(14, 165, 233, 0.1));
+}
+
+/* ========== 4.1) Login + Edit Toolbar ========== */
+.cv-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2000;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    12px max(12px, env(safe-area-inset-left));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--topbar-bg);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+}
+
+.cv-toolbar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.12);
+  backdrop-filter: blur(6px);
+}
+
+.top-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+
+.top-nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--chip-bg);
+  color: var(--muted);
+  font-weight: 900;
+  font-size: 0.9rem;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.top-nav-link:hover {
+  transform: translateY(-1px);
+  background: var(--chip-bg-hover);
+}
+
+.top-nav-link:focus {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.theme-toggle {
+  white-space: nowrap;
+  min-width: 70px;
+}
+
+.cv-login {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.cv-login input {
+  width: 124px;
+  padding: 7px 9px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-4);
+  color: var(--text);
+  font-weight: 800;
+}
+
+.cv-login input:focus {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.28);
+  border-color: rgba(59, 130, 246, 0.55);
+}
+
+.cv-toolbar .btn {
+  padding: 7px 10px;
+  border-radius: 12px;
+}
+
+.cv-toolbar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cv-toolbar-hint {
+  flex-basis: auto;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+  max-width: 40vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* CV lock + edit modes */
+body.cv-locked .resume-content {
+  filter: blur(7px);
+  opacity: 0.65;
+  pointer-events: none;
+  user-select: none;
+  transition: filter 160ms ease, opacity 160ms ease;
+}
+
+body.cv-locked .top-nav {
+  display: none;
+}
+
+body.cv-editing .resume-content {
+  outline: 2px dashed rgba(59, 130, 246, 0.6);
+  outline-offset: -2px;
+}
+
+/* ========== 5) Hero (giới thiệu ở đầu trang) ========== */
+.hero {
+  /*
+    Hero là phần đầu trang:
+    - grid 2 cột: avatar (120px) + nội dung
+    - trên mobile sẽ chuyển thành 1 cột (xem media query phía dưới)
+  */
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 18px;
+  padding: 22px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.7),
+    rgba(255, 255, 255, 0.55)
+  );
+}
+
+.avatar {
+  /*
+    Ảnh đại diện:
+    - width/height cố định để bố cục ổn định
+    - border-radius: 999px => tròn
+    - object-fit: cover => ảnh không bị méo (cắt vừa khung tròn)
+    - border + shadow => nổi bật như ảnh profile trong CV
+  */
+  width: 120px;
+  height: 120px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 4px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.2);
+}
+
+.name {
+  /*
+    margin: 0
+    - h1/h2/h3 có margin mặc định.
+    - Ta đặt 0 để kiểm soát khoảng cách bằng CSS.
+  */
+  margin: 0;
+  font-size: 1.65rem;
+  letter-spacing: 0.2px;
+}
+
+.headline {
+  /*
+    headline là dòng mô tả ngắn (vai trò).
+    Dùng màu muted để không “cạnh tranh” với tên (h1).
+  */
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+/* Thanh liên hệ nhanh (pill) */
+.contact-bar {
+  /*
+    contact-bar dùng flex để các “pill” nằm trên cùng một hàng và tự xuống dòng khi thiếu chỗ.
+    - flex-wrap: wrap => khi màn hình hẹp, pill tự xuống dòng (responsive tự nhiên)
+    - gap: khoảng cách đều giữa các pill
+  */
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pill {
+  /*
+    Pill = “viên thuốc”:
+    - inline-flex: nội dung nằm trên 1 hàng và căn giữa theo chiều dọc
+    - border-radius: 999px => bo tròn tối đa
+    - transition: để hover mượt (không bị “giật”)
+  */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--chip-bg);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 0.92rem;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.pill strong {
+  /*
+    strong bên trong pill:
+    - Dùng để làm đậm phần thông tin chính (email/sđt/mã sv...)
+    - Đổi về màu --text để nổi hơn so với chữ nhãn (muted)
+  */
+  color: var(--text);
+}
+
+.pill.link {
+  /* Pill là link (GitHub) => dùng màu xanh để nhận biết có thể click */
+  color: #0b5bd3;
+}
+
+.pill.link:hover {
+  /* Hover link: underline giúp người dùng nhận biết rõ ràng */
+  text-decoration: underline;
+}
+
+/* copyable = có thể bấm để copy */
+.copyable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.copyable:hover {
+  /* hover: nhấc nhẹ lên 1px + nền sáng hơn để người dùng biết “bấm được” */
+  transform: translateY(-1px);
+  background: var(--chip-bg-hover);
+}
+
+.copyable:focus {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.copyable.is-pressed {
+  transform: translateY(0) scale(0.99);
+}
+
+/* Nút hành động trong hero */
+.hero-actions {
+  /*
+    Nhóm nút hành động: in PDF + LinkedIn + Facebook
+    - flex + wrap để tự xuống dòng
+  */
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ========== 6) Nav sticky (dính trên) ========== */
+.nav {
+  /*
+    position: sticky:
+    - Khác với fixed: sticky chỉ “dính” khi cuộn tới vị trí của nó
+    - top: 0 => dính sát phía trên màn hình
+  */
+  position: sticky;
+  top: 0;
+  /*
+    z-index:
+    - Khi cuộn, nav nằm “trên” nội dung.
+    - z-index chỉ có tác dụng khi element có position khác static (ở đây là sticky).
+  */
+  z-index: 10;
+  min-height: var(--nav-h);
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+
+  padding: 10px 14px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+
+  /*
+    “kính mờ”:
+    - background có alpha (0.7) + backdrop-filter blur
+    - giúp nhìn thấy nội dung phía sau nhưng nav vẫn dễ đọc
+  */
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(10px);
+}
+
+.nav-link {
+  /*
+    Menu item:
+    - border + nền nhẹ để giống “chip”
+    - hover: nhấc lên chút để tạo cảm giác tương tác
+    - font-weight đậm để giống “tab” điều hướng
+  */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 0.92rem;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.nav-link:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.98);
+}
+
+.nav-link:focus {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.nav-link.is-pressed {
+  /* Trạng thái “đang bấm” (JS thêm class này khi pointerdown) */
+  transform: translateY(0) scale(0.98);
+}
+
+/* Khi nhảy đến section, tránh bị nav che tiêu đề */
+.section {
+  /*
+    scroll-margin-top:
+    - Khi nhảy tới #id (click nav), trình duyệt sẽ cuộn đúng vị trí
+    - Nếu có nav sticky, tiêu đề section có thể bị nav che
+    - Vì vậy ta chừa khoảng “margin” cho scroll
+  */
+  scroll-margin-top: calc(var(--cv-topbar-h, 0px) + 14px);
+  padding: 18px 22px;
+}
+
+.section + .section {
+  /*
+    Chỉ section “đứng sau” section khác mới có đường kẻ trên (separator).
+    Cách này giúp không cần thêm border cho section đầu tiên.
+  */
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.page-section.section {
+  border-top: none;
+  padding: 44px 0;
+}
+
+.section-title {
+  /* Tiêu đề cấp 2 cho mỗi section */
+  margin: 0 0 10px;
+  font-size: 1.2rem;
+}
+
+.paragraph {
+  /* line-height cao hơn giúp đọc đoạn văn dễ hơn (đặc biệt với CV nhiều chữ) */
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.muted {
+  /* Chữ phụ (nhạt) dùng cho ghi chú/footer */
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* ========== 7) Card nhỏ trong section ========== */
+.cards {
+  /*
+    Grid 3 cột:
+    - Desktop: 3 cột để trình bày gọn
+    - Responsive (media query): đổi về 1 cột khi màn hình nhỏ
+  */
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.card {
+  /*
+    Card nhỏ (trong phần Tóm tắt):
+    - dùng grid + gap để label và value cách nhau đều
+    - border-radius tạo cảm giác mềm, hiện đại
+  */
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-2);
+  padding: 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.card-label {
+  /* label nhỏ hơn và nhạt màu hơn để value nổi bật */
+  font-size: 0.86rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.card-value {
+  /* value đậm màu để là thông tin chính */
+  font-weight: 800;
+  color: var(--text);
+}
+
+/* ========== 8) Chips kỹ năng/tech ========== */
+.chips {
+  /*
+    Chips là “tag” nhỏ:
+    - flex-wrap giúp tag xuống dòng khi dài
+    - gap tạo khoảng cách đều
+  */
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  /*
+    Chip cơ bản:
+    - border + background nhẹ để nhìn như “nhãn”
+    - font-weight 800 để chữ rõ
+  */
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--chip-bg);
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.chip-soft {
+  /* Chip “soft” dùng cho công nghệ trong dự án => nhìn nhẹ hơn, gần với nội dung */
+  background: rgba(59, 130, 246, 0.12);
+  color: var(--text);
+}
+
+/* ========== 9) 2 cột trong section (skills detail) ========== */
+.two-col {
+  /*
+    Grid 2 cột:
+    - Dùng cho phần “kỹ năng chi tiết”
+    - Khi màn hình nhỏ, media query sẽ chuyển về 1 cột
+  */
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.box {
+  /*
+    Box (khối) dùng trong 2 cột kỹ năng:
+    - giống card nhưng padding lớn hơn
+    - chứa tiêu đề h3 + danh sách ul
+  */
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.75);
+  padding: 14px;
+}
+
+.box-title {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.list {
+  /*
+    ul.list:
+    - padding-left tạo khoảng thụt đầu dòng cho dấu chấm đầu dòng
+    - màu muted để chữ mô tả không quá đậm
+  */
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+/* ========== 10) Timeline (kinh nghiệm) ========== */
+.timeline {
+  margin-top: 10px;
+  display: grid;
+  gap: 12px;
+}
+
+.timeline-item {
+  /*
+    Một mục kinh nghiệm:
+    - border/background giống card
+    - bên trong gồm .meta + .item-title + ul.list
+  */
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-2);
+  padding: 14px;
+}
+
+.meta {
+  /*
+    meta là dòng “thông tin phụ” (thời gian, nơi làm...):
+    - flex-wrap để không bị tràn ở màn hình nhỏ
+    - font-size nhỏ hơn tiêu đề
+  */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  color: var(--muted);
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+
+.item-title {
+  /* Tiêu đề cho từng mục (kinh nghiệm/dự án/học vấn) */
+  margin: 10px 0 8px;
+  font-size: 1.05rem;
+}
+
+/* ========== 11) Projects grid ========== */
+.project-grid {
+  /*
+    Dự án hiển thị 2 cột:
+    - Desktop: 2 cột
+    - Mobile: 1 cột (xem media query @max-width: 900px)
+  */
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.project {
+  /*
+    Một dự án:
+    - display: grid + gap để các phần (title/paragraph/chips/links) tách rõ
+  */
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-2);
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.project-links {
+  /* Các nút Demo/Source đặt cạnh nhau, tự xuống dòng khi thiếu chỗ */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ========== 12) Education ========== */
+.edu {
+  /*
+    Khối học vấn:
+    - tương tự card, nhưng thường chứa tiêu đề + thời gian + danh sách
+  */
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-2);
+  padding: 14px;
+}
+
+.edu-head {
+  /*
+    Hàng tiêu đề học vấn:
+    - justify-content: space-between => tiêu đề trái, thời gian phải
+    - flex-wrap => màn hình nhỏ tự xuống dòng
+  */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.footer {
+  /* Footer cuối CV (ghi chú) */
+  padding: 18px 22px 22px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+/* ========== 13) Buttons dùng chung ========== */
+.btn {
+  /*
+    Nút dùng chung:
+    - inline-flex để căn giữa nội dung
+    - transition để hover/pressed mượt
+    - cursor: pointer để người dùng biết có thể bấm
+  */
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-weight: 900;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.btn:focus {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.btn.is-pressed {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-primary {
+  /*
+    Nút primary:
+    - nền tối + chữ trắng để nổi bật (call-to-action)
+    - dùng cho hành động chính: In / Save PDF
+  */
+  background: rgba(2, 6, 23, 0.92);
+  color: #fff;
+  border-color: rgba(2, 6, 23, 0.92);
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgba(2, 6, 23, 0.22);
+}
+
+.btn-ghost {
+  /*
+    Nút ghost:
+    - nền sáng nhẹ, ít nổi hơn primary
+    - dùng cho link phụ (LinkedIn/Facebook/Demo/Source)
+  */
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--muted);
+}
+
+.btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.98);
+  transform: translateY(-1px);
+}
+
+/* ========== 14) Toast ========== */
+.toast {
+  /*
+    Toast:
+    - position: fixed => luôn ở đáy màn hình dù bạn cuộn tới đâu
+    - left: 50% + translateX(-50%) => căn giữa ngang
+    - opacity 0 mặc định (ẩn), JS thêm class .toast--show để hiện
+    - pointer-events: none => toast không “chặn” click của người dùng
+  */
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%) translateY(10px);
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(2, 6, 23, 0.88);
+  color: #fff;
+  font-weight: 900;
+  font-size: 0.95rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.toast.toast--show {
+  /*
+    Khi JS thêm class toast--show:
+    - opacity 1 => hiện
+    - translateY(0) => trượt lên nhẹ (animation)
+  */
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ========== 14.1) Scroll To Top Button ========== */
+.scroll-top {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-2px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.scroll-top.is-visible {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+/* ========== 15) Responsive ========== */
+@media (max-width: 900px) {
+  /* Tablet/small laptop: lưới 3 cột và 2 cột sẽ đổi thành 1 cột cho dễ đọc */
+  .page-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .project-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .cv-topbar {
+    padding: 10px 12px;
+  }
+
+  .top-nav {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+
+  .cv-toolbar {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  /* Mobile: hero từ 2 cột -> 1 cột, avatar nhỏ hơn, skills detail 2 cột -> 1 cột */
+  .hero {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+
+  .avatar {
+    width: 96px;
+    height: 96px;
+  }
+
+  .two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  /* Điện thoại nhỏ: giảm padding để nội dung không bị chật */
+  .page {
+    padding: calc(16px + var(--cv-topbar-h, 0px)) 16px 16px;
+  }
+
+  .section {
+    padding: 16px;
+  }
+
+  .hero {
+    padding: 16px;
+  }
+}
+
+/* ========== 16) Print (In / Save PDF) ========== */
+@media print {
+  /*
+    Khi in / Save PDF:
+    - bỏ nền gradient
+    - bỏ shadow/border-radius để giống “giấy”
+    - ẩn nav + toast + nút in (vì không cần trên bản in)
+  */
+  body {
+    background: #fff;
+  }
+
+  .page {
+    padding: 0;
+    place-items: start;
+  }
+
+  .resume {
+    width: 100%;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--paper-strong);
+  }
+
+  .nav {
+    display: none;
+  }
+
+  .cv-toolbar {
+    display: none;
+  }
+  
+  .cv-topbar {
+    display: none;
+  }
+
+  #printBtn {
+    display: none;
+  }
+
+  .toast {
+    display: none;
+  }
+}

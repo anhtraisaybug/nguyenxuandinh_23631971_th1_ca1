@@ -1,0 +1,747 @@
+<!--
+  =========================
+  FILE: index.html
+  =========================
+
+  Mục tiêu: Trang CV dạng CUỘN DỌC (scroll từ trên xuống) cho định hướng DE (Data Engineer).
+
+  HTML dùng để làm gì?
+  - HTML là “khung xương” của website: chia nội dung thành các phần (header, section, footer),
+    đặt tiêu đề, đoạn văn, danh sách, link, nút,...
+
+  Cách đọc nhanh file này (cho người mới):
+  1) <header>  : phần giới thiệu nhanh (avatar, tên, chức danh)
+  2) <nav>     : menu để nhảy tới từng phần trong trang (Summary/Skills/Experience/Projects/...)
+  3) <section> : mỗi phần nội dung là 1 section (cuộn xuống để xem)
+  4) JavaScript: giúp click email/phone để copy + hiện toast, và nút In/Save PDF
+-->
+<!doctype html>
+<html lang="vi">
+  <head>
+    <!--
+      meta charset: giúp trình duyệt hiểu file này dùng UTF-8 (hiển thị tiếng Việt đúng)
+      meta viewport: giúp giao diện co giãn đúng trên điện thoại
+    -->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Title là tên hiển thị ở tab trình duyệt -->
+    <title>CV Data Engineer - Nguyễn Xuân Đỉnh</title>
+
+    <!-- CSS: giao diện + responsive + print -->
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body>
+    <!-- ========== LOGIN + EDIT TOOLBAR (TOP-RIGHT) ========== -->
+    <div class="cv-topbar" aria-label="Thanh đăng nhập">
+      <button
+        class="btn btn-ghost scroll-top is-visible"
+        id="scrollTopBtn"
+        type="button"
+        aria-label="Cuộn lên đầu trang"
+        title="Cuộn lên đầu trang"
+      >
+        ↑
+      </button>
+      <button
+        class="btn btn-ghost theme-toggle"
+        id="themeToggleBtn"
+        type="button"
+        aria-label="Đổi giao diện sáng/tối"
+        title="Đổi giao diện sáng/tối"
+      >
+        Dark
+      </button>
+      <nav class="top-nav" aria-label="Điều hướng trang">
+        <a class="top-nav-link" href="#about">Giới thiệu</a>
+        <a class="top-nav-link" href="#summary">Tóm tắt</a>
+        <a class="top-nav-link" href="#skills">Kỹ năng</a>
+        <a class="top-nav-link" href="#experience">Kinh nghiệm</a>
+        <a class="top-nav-link" href="#projects">Dự án</a>
+        <a class="top-nav-link" href="#education">Học vấn</a>
+      </nav>
+      <div class="cv-toolbar" id="cvToolbar" contenteditable="false" aria-label="Đăng nhập và chỉnh sửa">
+        <form class="cv-login" id="cvLoginForm" autocomplete="off" aria-label="Đăng nhập">
+          <input
+            id="cvUsername"
+            name="username"
+            type="text"
+            inputmode="text"
+            autocomplete="username"
+            placeholder="admin"
+            aria-label="Tài khoản"
+            required
+          />
+          <input
+            id="cvPassword"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="admin"
+            aria-label="Mật khẩu"
+            required
+          />
+          <button class="btn btn-primary" id="cvLoginBtn" type="submit">Login</button>
+        </form>
+
+        <div class="cv-toolbar-actions" aria-label="Hành động">
+          <button class="btn btn-ghost" id="cvEditBtn" type="button" disabled>Edit</button>
+          <button class="btn btn-ghost" id="cvLogoutBtn" type="button" hidden>Logout</button>
+        </div>
+
+        <div class="cv-toolbar-hint" id="cvToolbarHint">admin/admin</div>
+      </div>
+    </div>
+
+    <!--
+      <main> là nội dung chính của trang.
+      - class="page": tạo nền + căn giữa khung nội dung
+    -->
+    <main class="page">
+      <!-- ========== PAGE 1) WELCOME / LOGIN GATE ========== -->
+      <section class="page-section page-welcome" id="welcome" aria-label="Chào mừng">
+        <div class="page-shell">
+          <div class="page-grid page-grid--welcome">
+            <div class="page-main">
+              <p class="welcome-kicker">Xin chào, mừng bạn ghé thăm</p>
+              <h1 class="welcome-title">Portfolio của Nguyễn Xuân Đỉnh</h1>
+              <p class="paragraph">
+                Đây là website portfolio dạng cuộn theo từng trang (7 trang). Nội dung chi tiết được bảo vệ bởi đăng nhập
+                để tránh hiển thị công khai khi bạn chỉ đang “lướt qua”.
+              </p>
+
+              <div class="welcome-cta" aria-label="Hướng dẫn nhanh">
+                <span class="chip chip-soft">Login ở thanh trên</span>
+                <span class="chip chip-soft">Cuộn xuống để xem từng trang</span>
+                <span class="chip chip-soft">Bấm ↑ để quay lại đầu</span>
+              </div>
+
+              <div class="welcome-preview" aria-label="Nội dung bạn sẽ xem sau khi đăng nhập">
+                <div class="panel">
+                  <h3 class="panel-title">Sau khi đăng nhập</h3>
+                  <ul class="list">
+                    <li>Giới thiệu: mình là ai, liên hệ nhanh, mục tiêu.</li>
+                    <li>Tóm tắt: định hướng DE + điểm mạnh + cách làm việc.</li>
+                    <li>Kỹ năng: nhóm kỹ năng theo mảng + mức độ tự tin.</li>
+                    <li>Kinh nghiệm: timeline học tập và dự án.</li>
+                    <li>Dự án: mô tả, công nghệ, link source/demo.</li>
+                    <li>Học vấn: môn liên quan, chứng chỉ, hoạt động.</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <aside class="page-aside" aria-label="Yêu cầu truy cập">
+              <div class="panel">
+                <h3 class="panel-title">Yêu cầu đăng nhập</h3>
+                <p class="paragraph">
+                  Tài khoản demo: <strong>admin</strong> • Mật khẩu demo: <strong>admin</strong>
+                </p>
+                <div class="callout">
+                  <p class="callout-title">Tip</p>
+                  <p class="callout-text">
+                    Bạn có thể cuộn xuống ngay bây giờ, nhưng các trang nội dung sẽ chỉ hiện sau khi đăng nhập.
+                  </p>
+                </div>
+              </div>
+
+              <div class="panel">
+                <h3 class="panel-title">Liên hệ nhanh</h3>
+                <div class="chips">
+                  <span class="chip chip-soft">Email: click để copy</span>
+                  <span class="chip chip-soft">SĐT: click để copy</span>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== PAGES 2–7) PROTECTED CONTENT ========== -->
+      <div id="protectedContent" hidden>
+        <section class="page-section page-about" id="about" aria-label="Giới thiệu">
+          <div class="page-shell">
+            <div class="page-grid">
+              <div class="page-main">
+                <header class="hero" aria-label="Giới thiệu">
+                  <div class="hero-left">
+                    <img class="avatar" src="images/avt.jpg" alt="Ảnh đại diện" />
+                  </div>
+
+                  <div class="hero-right">
+                    <h2 class="section-title">Giới thiệu</h2>
+                    <h3 class="name">Nguyễn Xuân Đỉnh</h3>
+                    <p class="headline">Data Engineer Intern • Sinh viên CNTT</p>
+
+                    <div class="contact-bar" aria-label="Thông tin liên hệ nhanh">
+                      <span class="pill">Mã SV: <strong>236319714</strong></span>
+                      <span class="pill">Lớp: <strong>KHDL19A</strong></span>
+
+                      <span
+                        class="pill copyable"
+                        role="button"
+                        tabindex="0"
+                        data-copy="lucasnguyen23.4.12@gmail.com"
+                        data-toast="Email copied"
+                        title="Bấm để copy email"
+                      >
+                        Email: <strong>lucasnguyen23.4.12@gmail.com</strong>
+                      </span>
+
+                      <span
+                        class="pill copyable"
+                        role="button"
+                        tabindex="0"
+                        data-copy="0335882312"
+                        data-toast="Phone copied"
+                        title="Bấm để copy số điện thoại"
+                      >
+                        SĐT: <strong>0335 882 312</strong>
+                      </span>
+
+                      <a
+                        class="pill link"
+                        href="https://github.com/lucasnguyen-23-4-12"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        GitHub: <strong>github.com/lucasnguyen-23-4-12</strong>
+                      </a>
+                    </div>
+
+                    <div class="hero-actions" aria-label="Hành động">
+                      <button class="btn btn-primary" id="printBtn" type="button">In / Save PDF</button>
+                      <a
+                        class="btn btn-ghost"
+                        href="https://www.linkedin.com/in/lucasnguyen23412/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        LinkedIn
+                      </a>
+                      <a class="btn btn-ghost" href="https://www.facebook.com/lucasnguyen23.4.12" target="_blank" rel="noopener noreferrer">
+                        Facebook
+                      </a>
+                    </div>
+                  </div>
+                </header>
+
+                <div class="content-flow" aria-label="Thông tin thêm">
+                  <div class="panel">
+                    <h3 class="panel-title">Mình là ai?</h3>
+                    <p class="paragraph">
+                      Mình là sinh viên CNTT định hướng <strong>Data Engineer</strong>. Mình thích xây dựng pipeline dữ
+                      liệu rõ ràng, có kiểm tra chất lượng dữ liệu và viết tài liệu ngắn gọn để người khác dễ tiếp nối.
+                    </p>
+                  </div>
+
+                  <div class="panel">
+                    <h3 class="panel-title">Mình đang tìm gì?</h3>
+                    <ul class="list">
+                      <li>Vị trí: Thực tập/Junior DE (ưu tiên môi trường có mentor).</li>
+                      <li>Được làm: SQL, Python, ETL/ELT, mô hình dữ liệu, orchestration.</li>
+                      <li>Thói quen: log + sanity check + checklist trước khi bàn giao.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <aside class="page-aside" aria-label="Tóm tắt nhanh">
+                <div class="panel">
+                  <h3 class="panel-title">Quick facts</h3>
+                  <div class="stat-grid" aria-label="Thông tin nhanh">
+                    <div class="stat">
+                      <span class="stat-label">Mục tiêu</span>
+                      <span class="stat-value">DE Intern</span>
+                    </div>
+                    <div class="stat">
+                      <span class="stat-label">Ưu tiên</span>
+                      <span class="stat-value">SQL + Python</span>
+                    </div>
+                    <div class="stat">
+                      <span class="stat-label">Quan tâm</span>
+                      <span class="stat-value">DWH • Orchestration</span>
+                    </div>
+                    <div class="stat">
+                      <span class="stat-label">Phong cách</span>
+                      <span class="stat-value">Checklist • Clear notes</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <h3 class="panel-title">Đang học</h3>
+                  <div class="chips" aria-label="Đang học">
+                    <span class="chip chip-soft">Airflow</span>
+                    <span class="chip chip-soft">Data Modeling</span>
+                    <span class="chip chip-soft">Docker</span>
+                    <span class="chip chip-soft">Spark (basic)</span>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <h3 class="panel-title">Nguyên tắc làm việc</h3>
+                  <ul class="list">
+                    <li>Ưu tiên đơn giản, dễ bảo trì.</li>
+                    <li>Dữ liệu phải “đáng tin”: kiểm tra và ghi lại giả định.</li>
+                    <li>Chia nhỏ task, cập nhật tiến độ đều.</li>
+                  </ul>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <section class="page-section section page-summary" id="summary" aria-label="Tóm tắt">
+          <div class="page-shell">
+            <div class="page-grid">
+              <div class="page-main">
+                <h2 class="section-title">Tóm tắt</h2>
+                <p class="paragraph">
+                  Định hướng <strong>Data Engineer (DE)</strong>, yêu thích làm việc với dữ liệu: thu thập → làm sạch →
+                  biến đổi → xây pipeline → phục vụ phân tích/BI. Mục tiêu: thực tập DE để rèn kỹ năng
+                  <strong>SQL, Python, ETL, Data Modeling</strong> và làm quen công cụ như <strong>Airflow, Docker</strong>.
+                </p>
+
+                <div class="cards" aria-label="Điểm mạnh nhanh">
+                  <div class="card">
+                    <span class="card-label">Thế mạnh</span>
+                    <span class="card-value">Tư duy hệ thống • Cẩn thận • Tự học</span>
+                  </div>
+                  <div class="card">
+                    <span class="card-label">Quan tâm</span>
+                    <span class="card-value">ETL/ELT • Data Warehouse • Orchestration</span>
+                  </div>
+                  <div class="card">
+                    <span class="card-label">Công cụ</span>
+                    <span class="card-value">Git • Linux (basic) • Docker (basic)</span>
+                  </div>
+                </div>
+
+                <div class="content-flow" aria-label="Điểm nhấn">
+                  <div class="panel">
+                    <h3 class="panel-title">Điểm mình chú trọng</h3>
+                    <ul class="list">
+                      <li>Dữ liệu đúng trước khi dữ liệu nhanh: kiểm tra null/duplicate, row count, schema.</li>
+                      <li>Pipeline dễ vận hành: log rõ, retry có kiểm soát, cấu hình tách rời code.</li>
+                      <li>Thiết kế output phục vụ BI: schema ổn định, naming thống nhất.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <aside class="page-aside" aria-label="Cách mình làm việc">
+                <div class="panel">
+                  <h3 class="panel-title">Workflow (mức thực tập)</h3>
+                  <ol class="steps" aria-label="Workflow">
+                    <li><strong>Khảo sát</strong>: hiểu dữ liệu nguồn + yêu cầu output.</li>
+                    <li><strong>Chuẩn hoá</strong>: schema, kiểu dữ liệu, quy ước đặt tên.</li>
+                    <li><strong>Biến đổi</strong>: transform có test/sanity check.</li>
+                    <li><strong>Load</strong>: idempotent, có log và kiểm tra số lượng.</li>
+                    <li><strong>Vận hành</strong>: schedule, alert, tài liệu ngắn gọn.</li>
+                  </ol>
+                </div>
+
+                <div class="panel">
+                  <h3 class="panel-title">Mục tiêu 3 tháng</h3>
+                  <ul class="list">
+                    <li>Làm 2–3 dự án ETL có orchestration.</li>
+                    <li>Thực hành mô hình dữ liệu cho analytics.</li>
+                    <li>Viết README rõ ràng + checklist runbook.</li>
+                  </ul>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <section class="page-section section page-skills" id="skills" aria-label="Kỹ năng">
+          <div class="page-shell">
+            <div class="page-grid">
+              <div class="page-main">
+                <h2 class="section-title">Kỹ năng</h2>
+
+                <div class="panel">
+                  <h3 class="panel-title">Mức độ tự tin (tự đánh giá)</h3>
+                  <div class="meter-list" aria-label="Mức độ kỹ năng">
+                    <div class="meter-row">
+                      <span class="meter-label">SQL (JOIN, Window)</span>
+                      <div class="meter" style="--level: 82%"><span class="meter-bar"></span></div>
+                    </div>
+                    <div class="meter-row">
+                      <span class="meter-label">Python (Pandas)</span>
+                      <div class="meter" style="--level: 78%"><span class="meter-bar"></span></div>
+                    </div>
+                    <div class="meter-row">
+                      <span class="meter-label">ETL/ELT concepts</span>
+                      <div class="meter" style="--level: 72%"><span class="meter-bar"></span></div>
+                    </div>
+                    <div class="meter-row">
+                      <span class="meter-label">Data Modeling (Star/Snowflake)</span>
+                      <div class="meter" style="--level: 65%"><span class="meter-bar"></span></div>
+                    </div>
+                    <div class="meter-row">
+                      <span class="meter-label">Airflow (basic)</span>
+                      <div class="meter" style="--level: 55%"><span class="meter-bar"></span></div>
+                    </div>
+                    <div class="meter-row">
+                      <span class="meter-label">Docker (basic)</span>
+                      <div class="meter" style="--level: 52%"><span class="meter-bar"></span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="two-col" aria-label="Nhóm kỹ năng">
+                  <div class="panel">
+                    <h3 class="panel-title">Data / Analytics</h3>
+                    <ul class="list">
+                      <li>SQL: query, aggregation, window, CTE (mức thực tập).</li>
+                      <li>Làm sạch dữ liệu: chuẩn hoá kiểu dữ liệu, missing/outlier.</li>
+                      <li>Output cho BI: schema ổn định, naming rõ ràng.</li>
+                    </ul>
+                  </div>
+                  <div class="panel">
+                    <h3 class="panel-title">Engineering</h3>
+                    <ul class="list">
+                      <li>Python: đọc/transform/load, logging, cấu hình môi trường.</li>
+                      <li>ETL: idempotent load, retry, kiểm tra chất lượng dữ liệu.</li>
+                      <li>Git/GitHub: branch, PR, README.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <aside class="page-aside" aria-label="Toolbox">
+                <div class="panel">
+                  <h3 class="panel-title">Toolbox</h3>
+                  <div class="chips" aria-label="Danh sách kỹ năng">
+                    <span class="chip">PostgreSQL</span>
+                    <span class="chip">MySQL</span>
+                    <span class="chip">Git</span>
+                    <span class="chip">Linux (basic)</span>
+                    <span class="chip">Docker (basic)</span>
+                    <span class="chip">Airflow (basic)</span>
+                    <span class="chip">Spark (basic)</span>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <h3 class="panel-title">Kỹ năng mềm</h3>
+                  <ul class="list">
+                    <li>Ghi chú rõ ràng, tách task nhỏ, theo checklist.</li>
+                    <li>Giao tiếp tiến độ, chủ động hỏi khi bị block.</li>
+                    <li>Sanity check dữ liệu trước khi bàn giao.</li>
+                  </ul>
+                </div>
+
+                <div class="panel">
+                  <h3 class="panel-title">Đang nâng cấp</h3>
+                  <div class="chips">
+                    <span class="chip chip-soft">Airflow: sensors, backfill</span>
+                    <span class="chip chip-soft">Data modeling: facts/dimensions</span>
+                    <span class="chip chip-soft">Testing: dbt-style checks</span>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <section class="page-section section page-experience" id="experience" aria-label="Kinh nghiệm">
+          <div class="page-shell">
+            <div class="page-grid">
+              <div class="page-main">
+                <h2 class="section-title">Kinh nghiệm</h2>
+                <p class="paragraph">
+                  Mình đang tích luỹ kinh nghiệm qua bài tập theo dataset và mini project. Mình ưu tiên cách làm “có thể
+                  chạy lại”, có log và có kiểm tra dữ liệu để giảm lỗi khi mở rộng.
+                </p>
+
+                <div class="timeline" aria-label="Timeline kinh nghiệm">
+                  <div class="timeline-item">
+                    <div class="meta">
+                      <span class="time">10/2025 – Hiện tại</span>
+                      <span class="place">Nhóm học DE (demo) • Thành viên</span>
+                    </div>
+                    <h3 class="item-title">Bài tập ETL + SQL theo dataset</h3>
+                    <ul class="list">
+                      <li>Làm sạch dữ liệu bán hàng: chuẩn hoá ngày, currency, xử lý trùng lặp.</li>
+                      <li>SQL KPI: doanh thu theo ngày/tuần, top sản phẩm, cohort cơ bản.</li>
+                      <li>Chuẩn hoá schema output để dễ dùng cho dashboard.</li>
+                    </ul>
+                    <div class="chips">
+                      <span class="chip chip-soft">SQL</span>
+                      <span class="chip chip-soft">Data Cleaning</span>
+                      <span class="chip chip-soft">Schema Design</span>
+                    </div>
+                  </div>
+
+                  <div class="timeline-item">
+                    <div class="meta">
+                      <span class="time">06/2025 – 09/2025</span>
+                      <span class="place">Tự học • Portfolio</span>
+                    </div>
+                    <h3 class="item-title">Xây mini pipeline (local)</h3>
+                    <ul class="list">
+                      <li>Python đọc CSV/JSON → transform → load vào PostgreSQL.</li>
+                      <li>Thêm log + kiểm tra dữ liệu: row count, null check, duplicate check.</li>
+                      <li>Tạo schedule giả lập + xử lý lỗi để dễ debug.</li>
+                    </ul>
+                    <div class="chips">
+                      <span class="chip chip-soft">Python</span>
+                      <span class="chip chip-soft">PostgreSQL</span>
+                      <span class="chip chip-soft">Logging</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <aside class="page-aside" aria-label="Ghi chú">
+                <div class="panel">
+                  <h3 class="panel-title">Bài học rút ra</h3>
+                  <ul class="list">
+                    <li>Giả định dữ liệu phải được ghi lại (README / notes).</li>
+                    <li>Kiểm tra dữ liệu giúp bắt lỗi sớm hơn debug “mù”.</li>
+                    <li>Đặt tên rõ ràng giúp query/BI dễ hiểu hơn.</li>
+                  </ul>
+                </div>
+
+                <div class="panel">
+                  <h3 class="panel-title">Định hướng tiếp theo</h3>
+                  <ul class="list">
+                    <li>Orchestration: Airflow DAG nhiều bước + retry + alert.</li>
+                    <li>Mô hình dữ liệu: fact/dim, phân tách staging/marts.</li>
+                    <li>Tối ưu cơ bản: index awareness, query plan.</li>
+                  </ul>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <section class="page-section section page-projects" id="projects" aria-label="Dự án">
+          <div class="page-shell">
+            <div class="page-grid">
+              <div class="page-main">
+                <h2 class="section-title">Dự án</h2>
+                <p class="paragraph">
+                  Mỗi dự án tập trung vào 1 “kỹ năng DE” cụ thể: ingest → transform → load, kiểm tra dữ liệu, và tài liệu
+                  vận hành ngắn gọn.
+                </p>
+
+                <div class="project-grid" aria-label="Danh sách dự án">
+                  <article class="project project--featured">
+                    <div class="project-head">
+                      <h3 class="item-title">ETL Sales → PostgreSQL (Local)</h3>
+                      <span class="badge">Featured</span>
+                    </div>
+                    <p class="paragraph">
+                      Pipeline batch: ingest file CSV → clean/transform bằng Python → load vào PostgreSQL, có log và kiểm
+                      tra chất lượng dữ liệu (row count, null/duplicate check).
+                    </p>
+                    <ul class="list list-compact">
+                      <li>Data quality: row count, null check, duplicate check.</li>
+                      <li>Transform: normalize date, currency, product mapping.</li>
+                      <li>Output: schema phục vụ KPI theo ngày/sản phẩm.</li>
+                    </ul>
+                    <div class="chips">
+                      <span class="chip chip-soft">Python</span>
+                      <span class="chip chip-soft">SQL</span>
+                      <span class="chip chip-soft">PostgreSQL</span>
+                    </div>
+                    <div class="project-links">
+                      <a class="btn btn-ghost" href="#" aria-label="Demo (ví dụ)">Demo</a>
+                      <a
+                        class="btn btn-ghost"
+                        href="https://github.com/your-username/etl-sales"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Source
+                      </a>
+                    </div>
+                  </article>
+
+                  <article class="project">
+                    <h3 class="item-title">Airflow DAG (Basic) - Load daily</h3>
+                    <p class="paragraph">
+                      DAG đơn giản: extract → transform → load, có retry và email alert (mức demo). Mục tiêu là làm quen
+                      orchestration và thói quen “vận hành”.
+                    </p>
+                    <div class="chips">
+                      <span class="chip chip-soft">Airflow</span>
+                      <span class="chip chip-soft">ETL</span>
+                      <span class="chip chip-soft">Docker (basic)</span>
+                    </div>
+                    <div class="project-links">
+                      <a class="btn btn-ghost" href="#" aria-label="Demo (ví dụ)">Demo</a>
+                      <a
+                        class="btn btn-ghost"
+                        href="https://github.com/your-username/airflow-demo"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Source
+                      </a>
+                    </div>
+                  </article>
+
+                  <article class="project">
+                    <h3 class="item-title">Analytics Schema (Star) - Retail (Demo)</h3>
+                    <p class="paragraph">
+                      Thiết kế mô hình dữ liệu cho phân tích: facts/dimensions, đặt tên cột thống nhất, kèm truy vấn KPI
+                      mẫu cho dashboard.
+                    </p>
+                    <div class="chips">
+                      <span class="chip chip-soft">Data Modeling</span>
+                      <span class="chip chip-soft">SQL</span>
+                      <span class="chip chip-soft">DWH</span>
+                    </div>
+                    <div class="project-links">
+                      <a class="btn btn-ghost" href="#" aria-label="Spec (ví dụ)">Spec</a>
+                      <a class="btn btn-ghost" href="#" aria-label="Queries (ví dụ)">Queries</a>
+                    </div>
+                  </article>
+
+                  <article class="project">
+                    <h3 class="item-title">Quality Checks Pack (Demo)</h3>
+                    <p class="paragraph">
+                      Bộ kiểm tra dữ liệu cho pipeline: schema check, range check, uniqueness, và báo cáo lỗi gọn.
+                    </p>
+                    <div class="chips">
+                      <span class="chip chip-soft">Data Quality</span>
+                      <span class="chip chip-soft">Python</span>
+                      <span class="chip chip-soft">Testing mindset</span>
+                    </div>
+                    <div class="project-links">
+                      <a class="btn btn-ghost" href="#" aria-label="Docs (ví dụ)">Docs</a>
+                      <a class="btn btn-ghost" href="#" aria-label="Source (ví dụ)">Source</a>
+                    </div>
+                  </article>
+                </div>
+              </div>
+
+              <aside class="page-aside" aria-label="Ghi chú dự án">
+                <div class="panel">
+                  <h3 class="panel-title">Cách mình viết dự án</h3>
+                  <ul class="list">
+                    <li>README: mục tiêu, input/output, cách chạy.</li>
+                    <li>Checklist: sanity check dữ liệu trước khi load.</li>
+                    <li>Runbook: lỗi thường gặp + cách xử lý.</li>
+                  </ul>
+                </div>
+
+                <div class="panel">
+                  <h3 class="panel-title">Ý tưởng tiếp theo</h3>
+                  <div class="chips">
+                    <span class="chip chip-soft">S3-like storage (local)</span>
+                    <span class="chip chip-soft">CDC basics (demo)</span>
+                    <span class="chip chip-soft">DBT-style transformations</span>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <section class="page-section section page-education" id="education" aria-label="Học vấn">
+          <div class="page-shell">
+            <div class="page-grid">
+              <div class="page-main">
+                <h2 class="section-title">Học vấn</h2>
+
+                <div class="panel edu">
+                  <div class="edu-head">
+                    <h3 class="item-title">Đại học ABC • Công nghệ thông tin</h3>
+                    <span class="time">2024 – 2028 (dự kiến)</span>
+                  </div>
+                  <ul class="list">
+                    <li>GPA (ví dụ): 3.4/4.0</li>
+                    <li>Định hướng: Data Engineering / Data Platform (mức thực tập).</li>
+                  </ul>
+                </div>
+
+                <div class="two-col" aria-label="Nội dung học tập">
+                  <div class="panel">
+                    <h3 class="panel-title">Môn liên quan</h3>
+                    <div class="chips">
+                      <span class="chip chip-soft">Cơ sở dữ liệu</span>
+                      <span class="chip chip-soft">Xác suất thống kê</span>
+                      <span class="chip chip-soft">Lập trình Python</span>
+                      <span class="chip chip-soft">Cấu trúc dữ liệu</span>
+                      <span class="chip chip-soft">Web cơ bản</span>
+                    </div>
+                    <p class="paragraph">
+                      Mình ưu tiên học theo hướng “áp dụng”: làm bài tập với dataset, viết truy vấn KPI và thiết kế schema
+                      output.
+                    </p>
+                  </div>
+
+                  <div class="panel">
+                    <h3 class="panel-title">Hoạt động & thói quen</h3>
+                    <ul class="list">
+                      <li>Tự học theo roadmap: SQL → Python → ETL → orchestration.</li>
+                      <li>Ghi chú: tóm tắt kiến thức + ví dụ query/pipeline.</li>
+                      <li>Chuẩn hoá dự án: README, cấu trúc thư mục, checklist.</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <aside class="page-aside" aria-label="Chứng chỉ và mục tiêu">
+                <div class="panel">
+                  <h3 class="panel-title">Chứng chỉ (dự kiến)</h3>
+                  <ul class="list">
+                    <li>SQL Intermediate (platform bất kỳ)</li>
+                    <li>Python for Data (platform bất kỳ)</li>
+                    <li>Cloud fundamentals (nếu cần)</li>
+                  </ul>
+                </div>
+
+                <div class="panel">
+                  <h3 class="panel-title">Mục tiêu học tập</h3>
+                  <div class="stat-grid">
+                    <div class="stat">
+                      <span class="stat-label">SQL</span>
+                      <span class="stat-value">nâng cấp query plan</span>
+                    </div>
+                    <div class="stat">
+                      <span class="stat-label">ETL</span>
+                      <span class="stat-value">orchestration</span>
+                    </div>
+                    <div class="stat">
+                      <span class="stat-label">DWH</span>
+                      <span class="stat-value">facts/dims</span>
+                    </div>
+                    <div class="stat">
+                      <span class="stat-label">Docs</span>
+                      <span class="stat-value">runbook</span>
+                    </div>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <footer class="footer" aria-label="Ghi chú">
+          <div class="page-shell">
+            <p class="muted">Mẹo: bấm vào email/số điện thoại để copy. Bấm “In / Save PDF” để xuất CV.</p>
+          </div>
+        </footer>
+      </div>
+    </main>
+
+    <!-- Toast (thông báo nhỏ) -->
+    <!--
+      Toast là thông báo nhỏ ở dưới màn hình.
+      - JS sẽ thay đổi chữ và thêm class `toast--show` để hiện toast.
+      - role="status" + aria-live="polite": giúp trình đọc màn hình đọc thông báo.
+    -->
+    <div class="toast" id="toast" role="status" aria-live="polite">Copied</div>
+
+    <!-- JavaScript -->
+    <script src="script.js"></script>
+  </body>
+</html>
